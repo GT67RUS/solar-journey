@@ -1,1 +1,111 @@
-
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solar Journey</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#030713;color:white;font:16px system-ui}
+canvas{position:fixed;inset:0;width:100%;height:100%}
+header,footer{position:fixed;padding:20px;left:0;right:0}
+header{top:0}
+footer{bottom:0;background:linear-gradient(transparent,#030713 35%)}
+h1{font-weight:300;letter-spacing:5px;margin:0}
+button{background:#14334b;color:white;border:1px solid #6297b8;border-radius:12px;padding:14px;font:inherit;width:100%;margin-top:8px}
+button:disabled{opacity:.4}
+progress{width:100%;accent-color:#6bd5ff}
+small{color:#9ab4cc}
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<header>
+<h1>SOLAR JOURNEY</h1>
+<small>ПРОТОТИП 0.1</small>
+</header>
+<footer>
+<div id="status">Орбита Земли</div>
+<progress id="bar" max="1" value="0"></progress>
+<button id="go">Луна — начать перелёт</button>
+<button id="reset">Вернуться к Земле</button>
+</footer>
+<script>
+const c=document.querySelector('#c');
+const g=c.getContext('2d');
+const go=document.querySelector('#go');
+const status=document.querySelector('#status');
+const bar=document.querySelector('#bar');
+let start=null,t=0;
+const stars=Array.from({length:260},()=>[
+Math.random(),Math.random(),Math.random()*1.5+.2
+]);
+function planet(x,y,r,colors){
+let a=g.createRadialGradient(x-r*.35,y-r*.4,r*.05,x,y,r);
+colors.forEach((v,i)=>a.addColorStop(i/(colors.length-1),v));
+g.fillStyle=a;
+g.beginPath();
+g.arc(x,y,r,0,Math.PI*2);
+g.fill();
+}
+function frame(now){
+let w=innerWidth,h=innerHeight,d=Math.min(devicePixelRatio,2);
+if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){
+c.width=Math.round(w*d);
+c.height=Math.round(h*d);
+}
+g.setTransform(d,0,0,d,0,0);
+g.fillStyle='#030713';
+g.fillRect(0,0,w,h);
+for(let [x,y,r] of stars){
+g.fillStyle='#b9d6ed';
+g.fillRect(x*w,y*h,r,r);
+}
+if(start!==null){
+t=Math.min(1,(now-start)/9000);
+bar.value=t;
+if(t===1){
+start=null;
+status.textContent='Прибытие: орбита Луны';
+}
+}
+let s=t*t*(3-2*t),r=Math.min(w,h);
+planet(w*(.24-.65*s),h*.43,r*(.23-.12*s),['#9fe6ff','#247ab4','#08213e']);
+planet(w*(.79-.29*s),h*.40,r*(.065+.18*s),['#e0e1dc','#8b8d90','#30343d']);
+g.save();
+g.translate(w*.5,h*.64);
+g.fillStyle='#8edfff';
+g.beginPath();
+g.moveTo(0,20+Math.sin(now/90)*5);
+g.lineTo(-5,5);
+g.lineTo(5,5);
+g.fill();
+g.fillStyle='#d7e5ee';
+g.beginPath();
+g.moveTo(0,-22);
+g.lineTo(14,12);
+g.lineTo(0,5);
+g.lineTo(-14,12);
+g.closePath();
+g.fill();
+g.restore();
+requestAnimationFrame(frame);
+}
+go.onclick=()=>{
+if(t===0){
+start=performance.now();
+go.disabled=true;
+status.textContent='Автопилот — перелёт к Луне';
+}
+};
+document.querySelector('#reset').onclick=()=>{
+start=null;
+t=0;
+bar.value=0;
+go.disabled=false;
+status.textContent='Орбита Земли';
+};
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
